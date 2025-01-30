@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1960s Retro-Futuristic Animation</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: rgb(30, 30, 30);
+        }
+        canvas {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="animationCanvas"></canvas>
+    <script>
+        const canvas = document.getElementById("animationCanvas");
+        const ctx = canvas.getContext("2d");
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener("resize", resizeCanvas);
+        resizeCanvas();
+
+        // New colour palette inspired by the uploaded image
+        const colors = [
+            "rgb(200, 50, 50)",   // Deep Red
+            "rgb(255, 120, 120)", // Soft Pink
+            "rgb(220, 220, 220)", // Silver
+            "rgb(100, 100, 100)", // Dark Gray
+            "rgb(30, 30, 30)"      // Blackish Background
+        ];
+
+        let tick = 0;
+        let time = 0;
+        const horizontalSpeed = 2;
+        
+        function blendColor(color1, color2, blendFactor) {
+            const c1 = color1.match(/\d+/g).map(Number);
+            const c2 = color2.match(/\d+/g).map(Number);
+            return `rgb(${Math.round(c1[0] * (1 - blendFactor) + c2[0] * blendFactor)},
+                        ${Math.round(c1[1] * (1 - blendFactor) + c2[1] * blendFactor)},
+                        ${Math.round(c1[2] * (1 - blendFactor) + c2[2] * blendFactor)})`;
+        }
+
+        function getTransitionColors(tick, colors, duration) {
+            const index = Math.floor(tick / duration) % colors.length;
+            const nextIndex = (index + 1) % colors.length;
+            const blendFactor = (tick % duration) / duration;
+            return [colors[index], colors[nextIndex], blendFactor];
+        }
+
+        function drawPattern(offsetX, tick, time) {
+            const width = canvas.width;
+            const height = canvas.height;
+
+            const [currentColor, nextColor, blendFactor] = getTransitionColors(tick, colors, 120);
+            const dynamicColor = blendColor(currentColor, nextColor, blendFactor);
+            
+            const waveFreqX = 0.003 + 0.2 * Math.sin(0.0001 * time);
+            const waveFreqY = 0.004 + 0.002 * Math.cos(0.0001 * time);
+            const waveAmpX = 4 + 25 * Math.sin(0.002 * time);
+            const waveAmpY = 60 + 10 * Math.cos(0.02 * time);
+
+            ctx.fillStyle = "rgb(30, 30, 30)";
+            ctx.fillRect(0, 0, width, height);
+            
+            for (let y = 0; y < height; y += 6) {
+                const cosY = Math.cos(waveFreqY * (y + 5 * Math.cos(0.003 * time)));
+                const waveOffsetY = Math.sin(0.01 * (y + time * 0.02)) * 9;
+                
+                for (let x = 0; x < width; x += 7) {
+                    const sinX = Math.sin(waveFreqX * (x + offsetX));
+                    let sineX = waveAmpX * sinX;
+                    let sineY = waveAmpY * cosY + waveOffsetY;
+                    
+                    const randomFactor = Math.sin(0.01 * (x + y + time)) * Math.cos(0.0065 * (x - y - time));
+                    const randomOffset = 20 * randomFactor;
+                    sineX += randomOffset;
+                    sineY += randomOffset;
+                    
+                    ctx.strokeStyle = dynamicColor;
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(x + sineX, y + sineY);
+                    ctx.stroke();
+                }
+            }
+        }
+
+        function animate() {
+            const offsetX = time * horizontalSpeed;
+            drawPattern(offsetX, tick, time);
+            time += 2.5;
+            tick += 1;
+            requestAnimationFrame(animate);
+        }
+        
+        animate();
+    </script>
+</body>
+</html>
