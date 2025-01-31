@@ -8,41 +8,21 @@
         body {
             font-family: Helvetica, Arial, sans-serif;
             margin: 0;
-            padding: 40px;
+            padding: 20px;
             background-color: #ffffff;
             display: flex;
             flex-direction: column;
-            align-items: flex-start;
+            align-items: center;
             justify-content: flex-start;
-            text-align: left;
-            overflow: hidden;
+            text-align: center;
+            overflow-x: hidden;
             position: relative;
             user-select: none;
             transition: padding-top 0.5s ease-in-out;
         }
-        #links {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            max-width: 100%;
-        }
-        a {
-            color: #007BFF;
-            text-decoration: none;
-            padding: 5px 10px;
-            border-radius: 5px;
-            transition: background-color 0.3s ease, color 0.3s ease;
-            font-size: 24px;
-            font-weight: bold;
-            display: inline-block;
-            white-space: nowrap;
-        }
-        a:hover, a:focus {
-            background-color: #007BFF;
-            color: #fff;
-        }
         #frameContainer {
             width: 100%;
+            max-width: 800px;
             height: 0;
             overflow: auto;
             transition: height 0.5s ease-in-out, opacity 0.5s ease-in-out;
@@ -79,16 +59,51 @@
             background-color: #aaa;
             border-radius: 3px;
         }
+        #links {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            max-width: 100%;
+            margin-top: 10px;
+        }
+        a {
+            color: #007BFF;
+            text-decoration: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            transition: background-color 0.3s ease, color 0.3s ease;
+            font-size: 18px;
+            font-weight: bold;
+            display: inline-block;
+            white-space: nowrap;
+        }
+        a:hover, a:focus {
+            background-color: #007BFF;
+            color: #fff;
+        }
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+            a {
+                font-size: 16px;
+                padding: 8px 12px;
+            }
+            iframe {
+                min-height: 400px;
+            }
+        }
     </style>
 </head>
 <body>
-    <div id="links"></div>
-
     <!-- Frame container for animations -->
     <div id="frameContainer">
         <button id="closeFrame">X</button>
         <iframe id="contentFrame"></iframe>
     </div>
+    
+    <div id="links"></div>
     
     <script>
         const linksContainer = document.getElementById("links");
@@ -106,7 +121,6 @@
                 if (currentScript === script) {
                     frameContainer.style.height = "0";
                     frameContainer.style.opacity = "0";
-                    document.body.style.paddingTop = "40px";
                     currentScript = "";
                     closeFrameButton.style.display = "none";
                 } else {
@@ -117,7 +131,6 @@
                             frameContainer.style.height = `${contentFrame.contentWindow.document.documentElement.scrollHeight}px`;
                             frameContainer.style.opacity = "1";
                             frameContainer.style.overflow = "auto";
-                            document.body.style.paddingTop = "20px";
                             currentScript = script;
                             contentFrame.contentWindow.scrollTo(0, 0);
                             closeFrameButton.style.display = "block";
@@ -132,7 +145,6 @@
         closeFrameButton.onclick = () => {
             frameContainer.style.height = "0";
             frameContainer.style.opacity = "0";
-            document.body.style.paddingTop = "40px";
             currentScript = "";
             closeFrameButton.style.display = "none";
         };
