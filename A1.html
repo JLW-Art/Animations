@@ -7,21 +7,34 @@
     html, body {
       margin: 0;
       padding: 0;
-      background: #fff;
+      background: #000;
       overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     canvas {
       display: block;
-      margin: 0 auto;
       background: #000;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
     }
   </style>
 </head>
 <body>
-<canvas id="myCanvas" width="480" height="850"></canvas>
+<canvas id="myCanvas"></canvas>
 <script>
 const canvas = document.getElementById('myCanvas');
 const ctx = canvas.getContext('2d');
+
+// Set initial landscape size
+canvas.width = 850;
+canvas.height = 480;
+
 const width = canvas.width;
 const height = canvas.height;
 
@@ -153,6 +166,24 @@ function animate() {
   tick += 1;
   setTimeout(() => requestAnimationFrame(animate), 1000 / fps);
 }
+
+// Adjust canvas to fit screen dynamically
+function resizeCanvas() {
+  const screenRatio = window.innerWidth / window.innerHeight;
+  const canvasRatio = canvas.width / canvas.height;
+
+  if (screenRatio > canvasRatio) {
+    canvas.style.width = "80vw"; 
+    canvas.style.height = "auto";
+  } else {
+    canvas.style.height = "80vh";
+    canvas.style.width = "auto";
+  }
+}
+
+// Event listener for window resizing
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
 
 animate();
 </script>
