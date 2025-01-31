@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>January_2025_Html_animation_1</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #000;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      margin: 0 auto;
+      background: #fff;
+    }
+  </style>
+</head>
+<body>
+<canvas id="myCanvas" width="480" height="850"></canvas>
+<script>
+const canvas = document.getElementById('myCanvas');
+const ctx = canvas.getContext('2d');
+const width = canvas.width;
+const height = canvas.height;
+
+// Background and colour palette
+const backgroundColour = [0, 0, 0];
+const colours = [
+  [255, 105, 180],
+  [255, 69, 0],
+  [192, 192, 192],
+  [128, 128, 128],
+  [164, 64, 64]
+];
+
+let time = 0;
+let tick = 0;
+const transitionDuration = 120;
+const fps = 30;
+
+// Retrieve two colours for a smooth transition
+function getTransitionColours(t, palette, duration) {
+  const index = Math.floor(t / duration) % palette.length;
+  const nextIndex = (index + 1) % palette.length;
+  const factor = (t % duration) / duration;
+  return [palette[index], palette[nextIndex], factor];
+}
+
+// Blend two RGB arrays by a factor
+function blendColour(c1, c2, f) {
+  return [
+    Math.floor((1 - f) * c1[0] + f * c2[0]),
+    Math.floor((1 - f) * c1[1] + f * c2[1]),
+    Math.floor((1 - f) * c1[2] + f * c2[2])
+  ];
+}
+
+// Simple metallic effect
+function metallicShine(colour, intensity) {
+  return [
+    Math.min(255, Math.floor(colour[0] * (1 + 0.3 * intensity))),
+    Math.min(255, Math.floor(colour[1] * (1 + 0.3 * intensity))),
+    Math.min(255, Math.floor(colour[2] * (1 + 0.3 * intensity)))
+  ];
+}
+
+// Convert [r, g, b] to a CSS colour string
+function toRGBString(col) {
+  return `rgb(${col[0]}, ${col[1]}, ${col[2]})`;
+}
+
+// Draw the animated pattern
+function drawPattern() {
+  const [base, next, factor] = getTransitionColours(tick, colours, transitionDuration);
+  const dynamicColour = blendColour(base, next, factor);
+
+  // Variable wave characteristics
+  const waveFx = 0.000003 + 0.002 * Math.sin(0.001 * time);
+  const waveFy = 0.00004 + 0.0002 * Math.cos(0.01 * time);
+  const ampX = 22 + 25 * Math.sin(0.002 * time);
+  const ampY = 1 + 20 * Math.cos(0.002 * time);
+
+  // Precompute sine/cosine for efficiency
+  const sinTableX = [];
+  for (let x = 0; x < width; x++) {
+    sinTableX[x] = Math.sin(waveFx * (x + time));
+  }
+  const cosTableY = [];
+  for (let y = 0; y < height; y += 6) {
+    cosTableY.push(Math.cos(waveFy * (y + 50 * Math.cos(0.0003 * time))));
+  }
+
+  // Fill the canvas background
+  ctx.fillStyle = toRGBString(backgroundColour);
+  ctx.fillRect(0, 0, width, height);
+
+  // Draw glitchy, wavy lines
+  for (let yIdx = 0; yIdx < cosTableY.length; yIdx++) {
+    const y = yIdx * 6;
+    for (let x = 0; x < width; x += 6) {
+      let sineX = Math.floor(ampX * sinTableX[x]);
+      let sineY = Math.floor(ampY * cosTableY[yIdx]);
+
+      // Random offset
+      const angle1 = 0.01 * (x + y + time);
+      const angle2 = 0.0075 * (x - y - time);
+      const randomFactor = Math.sin(angle1) * Math.cos(angle2);
+      const randomOffset = Math.floor(3 * randomFactor);
+      sineX += randomOffset;
+      sineY += randomOffset;
+
+      // Mild refraction effect
+      const refraction = (Math.sin(0.004 * (x + y + time)) + 1) / 200;
+      let pixColour = blendColour(dynamicColour, backgroundColour, refraction);
+
+      // Add shine
+      const shineIntensity = 3 + 5 * Math.cos(0.01 * (x + y + time));
+      pixColour = metallicShine(pixColour, shineIntensity);
+
+      // Off-registration offsets
+      const off = { red: [1, 0], green: [0, 0], blue: [-1, 0] };
+      const redCh = [pixColour[0], 90, 0];
+      const greenCh = [0, pixColour[1], 0];
+      const blueCh = [0, 90, pixColour[2]];
+
+      drawLine(x + off.red[0], y + off.red[1],
+               x + sineX + off.red[0], y + sineY + off.red[1], redCh);
+
+      drawLine(x + off.green[0], y + off.green[1],
+               x + sineX + off.green[0], y + sineY + off.green[1], greenCh);
+
+      drawLine(x + off.blue[0], y + off.blue[1],
+               x + sineX + off.blue[0], y + sineY + off.blue[1], blueCh);
+    }
+  }
+}
+
+// Draw a line segment in a given colour
+function drawLine(x1, y1, x2, y2, col) {
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.strokeStyle = toRGBString(col);
+  ctx.stroke();
+}
+
+// Animation loop
+function animate() {
+  drawPattern();
+  time += 2.5;
+  tick += 1;
+  setTimeout(() => requestAnimationFrame(animate), 1000 / fps);
+}
+
+animate();
+</script>
+</body>
+</html>
