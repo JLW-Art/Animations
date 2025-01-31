@@ -29,10 +29,14 @@
             opacity: 0;
             position: relative;
         }
-        #closeFrame {
+        .frameControls {
             position: absolute;
             top: 10px;
             right: 10px;
+            display: flex;
+            gap: 5px;
+        }
+        .frameControls button {
             background: red;
             color: white;
             border: none;
@@ -41,6 +45,9 @@
             cursor: pointer;
             display: none;
             border-radius: 5px;
+        }
+        #expandFrame {
+            background: blue;
         }
         iframe {
             width: 100%;
@@ -93,12 +100,23 @@
                 height: 600px;
             }
         }
+        .fullscreen {
+            position: fixed !important;
+            top: 0;
+            left: 0;
+            width: 100vw !important;
+            height: 100vh !important;
+            z-index: 1000;
+            background: white;
+        }
     </style>
 </head>
 <body>
-    <!-- Frame container for animations -->
     <div id="frameContainer">
-        <button id="closeFrame">X</button>
+        <div class="frameControls">
+            <button id="expandFrame">⛶</button>
+            <button id="closeFrame">X</button>
+        </div>
         <iframe id="contentFrame"></iframe>
     </div>
     
@@ -109,8 +127,9 @@
         const contentFrame = document.getElementById("contentFrame");
         const frameContainer = document.getElementById("frameContainer");
         const closeFrameButton = document.getElementById("closeFrame");
+        const expandFrameButton = document.getElementById("expandFrame");
         let currentScript = "";
-        const scripts = ["A1.html", "A2.html", "A3.html", "A4.html"]; 
+        const scripts = ["A1.html", "A2.html", "A3.html", "A4.html"];
 
         scripts.forEach((script, index) => {
             const link = document.createElement("a");
@@ -122,6 +141,7 @@
                     frameContainer.style.opacity = "0";
                     currentScript = "";
                     closeFrameButton.style.display = "none";
+                    expandFrameButton.style.display = "none";
                 } else {
                     frameContainer.style.opacity = "0";
                     setTimeout(() => {
@@ -133,6 +153,7 @@
                             currentScript = script;
                             contentFrame.contentWindow.scrollTo(0, 0);
                             closeFrameButton.style.display = "block";
+                            expandFrameButton.style.display = "block";
                         };
                     }, 500);
                 }
@@ -146,6 +167,16 @@
             frameContainer.style.opacity = "0";
             currentScript = "";
             closeFrameButton.style.display = "none";
+            expandFrameButton.style.display = "none";
+            frameContainer.classList.remove("fullscreen");
+        };
+
+        expandFrameButton.onclick = () => {
+            if (frameContainer.classList.contains("fullscreen")) {
+                frameContainer.classList.remove("fullscreen");
+            } else {
+                frameContainer.classList.add("fullscreen");
+            }
         };
     </script>
 </body>
