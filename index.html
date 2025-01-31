@@ -14,58 +14,63 @@
             flex-direction: column;
             align-items: flex-start;
             justify-content: flex-start;
-            height: 100vh;
             text-align: left;
             overflow: hidden;
             position: relative;
-            user-select: none; /* Prevent all text selection */
+            user-select: none;
+            transition: padding-top 0.5s ease-in-out;
         }
-        h1, a span {
-            font-size: 80px;
+        h1 {
+            font-size: 50px;
             font-weight: bold;
             margin: 0;
             color: #000;
             text-decoration: none;
-            display: inline-block;
-            position: relative;
-            transition: transform 0.3s ease-out, background-color 0.3s ease, color 0.3s ease;
+        }
+        #links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            max-width: 100%;
         }
         a {
-            margin-top: 20px;
             color: #007BFF;
             text-decoration: none;
-            padding: 10px;
+            padding: 5px 10px;
             border-radius: 5px;
             transition: background-color 0.3s ease, color 0.3s ease;
-            font-size: 80px;
+            font-size: 24px;
             font-weight: bold;
             display: inline-block;
+            white-space: nowrap;
         }
         a:hover, a:focus {
             background-color: #007BFF;
             color: #fff;
         }
-        a:hover span {
-            color: #fff;
-        }
-        .ball {
-            width: 50px;
-            height: 50px;
-            background-color: red;
-            border-radius: 50%;
-            position: absolute;
-            cursor: grab;
-            will-change: transform;
-            user-select: none;
-        }
-        .ball:active {
-            cursor: grabbing;
+        #frameContainer {
+            width: 100%;
+            height: 0;
+            overflow: auto;
+            transition: height 0.5s ease-in-out, opacity 0.5s ease-in-out;
+            opacity: 0;
+            position: relative;
         }
         iframe {
             width: 100%;
             height: 500px;
             border: none;
-            margin-top: 20px;
+            display: block;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #aaa transparent;
+        }
+        iframe::-webkit-scrollbar {
+            width: 6px;
+        }
+        iframe::-webkit-scrollbar-thumb {
+            background-color: #aaa;
+            border-radius: 3px;
         }
     </style>
 </head>
@@ -73,14 +78,16 @@
     <h1>Hello.</h1>
     <div id="links"></div>
 
-    <!-- iFrame to load animations -->
-    <iframe id="contentFrame"></iframe>
-    
-    <div class="ball" id="ball"></div>
+    <!-- Frame container for animations -->
+    <div id="frameContainer">
+        <iframe id="contentFrame"></iframe>
+    </div>
     
     <script>
         const linksContainer = document.getElementById("links");
         const contentFrame = document.getElementById("contentFrame");
+        const frameContainer = document.getElementById("frameContainer");
+        let currentScript = "";
         const scripts = ["A1.html", "A2.html", "A3.html", "A4.html"]; 
 
         scripts.forEach((script, index) => {
@@ -88,89 +95,26 @@
             link.href = "#";
             link.onclick = (event) => {
                 event.preventDefault();
-                contentFrame.src = `https://jlw-art.github.io/Animations/${script}`;
+                if (currentScript === script) {
+                    frameContainer.style.height = "0";
+                    frameContainer.style.opacity = "0";
+                    document.body.style.paddingTop = "40px";
+                    currentScript = "";
+                } else {
+                    contentFrame.src = `https://jlw-art.github.io/Animations/${script}`;
+                    frameContainer.style.height = "500px";
+                    frameContainer.style.opacity = "1";
+                    frameContainer.style.overflow = "auto";
+                    document.body.style.paddingTop = "20px";
+                    currentScript = script;
+                    contentFrame.onload = () => {
+                        contentFrame.contentWindow.scrollTo(0, 0);
+                    };
+                }
             };
-            link.innerHTML = `<span>L</span><span>o</span><span>a</span><span>d</span> <span>S</span><span>c</span><span>r</span><span>i</span><span>p</span><span>t</span> <span>${index + 1}</span>`;
+            link.textContent = `Load Script ${index + 1}`;
             linksContainer.appendChild(link);
         });
-
-        let ball = document.getElementById("ball");
-        let isDragging = false;
-        let velocityX = 0;
-        let velocityY = 0;
-        let posX = window.innerWidth * 0.7;
-        let posY = window.innerHeight * 0.8;
-        let lastX, lastY;
-        
-        function updateBallPosition() {
-            ball.style.transform = `translate(${posX}px, ${posY}px)`;
-        }
-        
-        updateBallPosition();
-
-        ball.addEventListener("mousedown", (e) => {
-            isDragging = true;
-            lastX = e.clientX;
-            lastY = e.clientY;
-            ball.style.cursor = "grabbing";
-        });
-
-        document.addEventListener("mousemove", (e) => {
-            if (!isDragging) return;
-            let dx = e.clientX - lastX;
-            let dy = e.clientY - lastY;
-            velocityX = dx * 4;
-            velocityY = dy * 4;
-            lastX = e.clientX;
-            lastY = e.clientY;
-        });
-
-        document.addEventListener("mouseup", () => {
-            isDragging = false;
-            ball.style.cursor = "grab";
-            animateBall();
-        });
-
-        function animateBall() {
-            requestAnimationFrame(function move() {
-                posX += velocityX;
-                posY += velocityY;
-
-                if (posX <= 0 || posX + 50 >= window.innerWidth) {
-                    velocityX *= -0.85;
-                    posX = Math.max(0, Math.min(posX, window.innerWidth - 50));
-                }
-                if (posY <= 0 || posY + 50 >= window.innerHeight) {
-                    velocityY *= -0.85;
-                    posY = Math.max(0, Math.min(posY, window.innerHeight - 50));
-                }
-
-                velocityX *= 0.98;
-                velocityY *= 0.98;
-                updateBallPosition();
-
-                let rect = ball.getBoundingClientRect();
-                document.querySelectorAll("h1, a span").forEach(el => {
-                    let elRect = el.getBoundingClientRect();
-                    if (
-                        rect.right > elRect.left &&
-                        rect.left < elRect.right &&
-                        rect.bottom > elRect.top &&
-                        rect.top < elRect.bottom
-                    ) {
-                        let rotation = Math.random() * 40 - 20;
-                        el.style.transform = `translate(${velocityX * 0.5}px, ${velocityY * 0.5}px) rotate(${rotation}deg)`;
-                        setTimeout(() => {
-                            el.style.transform = "translate(0, 0) rotate(0deg)";
-                        }, 500);
-                    }
-                });
-
-                if (Math.abs(velocityX) > 0.2 || Math.abs(velocityY) > 0.2) {
-                    requestAnimationFrame(move);
-                }
-            });
-        }
     </script>
 </body>
 </html>
