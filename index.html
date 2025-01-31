@@ -44,8 +44,7 @@
         }
         iframe {
             width: 100%;
-            height: auto;
-            min-height: 500px;
+            height: 800px;
             border: none;
             display: block;
             overflow-y: auto;
@@ -91,7 +90,7 @@
                 padding: 8px 12px;
             }
             iframe {
-                min-height: 400px;
+                height: 600px;
             }
         }
     </style>
@@ -128,7 +127,7 @@
                     setTimeout(() => {
                         contentFrame.src = `https://jlw-art.github.io/Animations/${script}`;
                         contentFrame.onload = () => {
-                            frameContainer.style.height = `${contentFrame.contentWindow.document.documentElement.scrollHeight}px`;
+                            frameContainer.style.height = "800px";
                             frameContainer.style.opacity = "1";
                             frameContainer.style.overflow = "auto";
                             currentScript = script;
