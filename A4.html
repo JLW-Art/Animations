@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radar Simulation</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: black;
+        }
+        canvas {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="radarCanvas"></canvas>
+    <script>
+        const canvas = document.getElementById("radarCanvas");
+        const ctx = canvas.getContext("2d");
+
+        function resizeCanvas() {
+            canvas.width = 600;
+            canvas.height = 800;
+        }
+        resizeCanvas();
+
+        let radarRadii = [0];
+        let frameCount = 0;
+        const radarMaxRadius = Math.sqrt(100 ** 2 + 200 ** 2);
+        const radarStartInterval = 1;
+        let rotationAngle = 0;
+
+        function updateRadarRadii() {
+            radarRadii = radarRadii.map(r => r + 0.5).filter(r => r < radarMaxRadius);
+        }
+
+        function drawRadar() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 1.5;
+            const stripeWidth = 25;
+            const dotRadius = 25;
+            const dotSpacing = stripeWidth / 10;
+            const oscillatingFactor = 0.01 + 0.009 * Math.sin(frameCount * 0.01);
+
+            radarRadii.forEach(radius => {
+                const rBase = Math.floor(60 * Math.sin(frameCount * 0.01) + 195);
+                const gBase = Math.floor(60 * Math.sin(frameCount * 0.02) + 195);
+                const bBase = Math.floor(60 * Math.sin(frameCount * 0.03) + 195);
+                const modulateFactor = 1 - radius / radarMaxRadius;
+                const dotColor = `rgb(${Math.floor(rBase * modulateFactor)}, ${Math.floor(gBase * modulateFactor)}, ${Math.floor(bBase * modulateFactor)})`;
+                
+                let angle = rotationAngle;
+                while (angle < 2 * Math.PI + rotationAngle) {
+                    let twistyAngle = angle + 0.32 * Math.sin(frameCount * 0.01 + radius * oscillatingFactor);
+                    let dx = centerX + radius * Math.cos(twistyAngle);
+                    let dy = centerY + radius * Math.sin(twistyAngle);
+                    
+                    ctx.fillStyle = dotColor;
+                    ctx.beginPath();
+                    ctx.arc(dx, 1.75 * centerY - dy, dotRadius, 0, 2 * Math.PI);
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.arc(2 * centerX - dx, 1.75 * centerY - dy, dotRadius, 0, 2 * Math.PI);
+                    ctx.fill();
+                    
+                    angle += Math.PI / dotSpacing;
+                }
+            });
+        }
+
+        function animate() {
+            updateRadarRadii();
+            drawRadar();
+            rotationAngle = (rotationAngle + 0.007) % (2 * Math.PI);
+            if (frameCount % radarStartInterval === 0) radarRadii.push(0);
+            frameCount++;
+            requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
+</body>
+</html>
