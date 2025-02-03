@@ -2,7 +2,7 @@
 <html>
 <head>
   <meta charset="UTF-8">
-  <title>January_2025_Html_animation_1 - Optimised</title>
+  <title>January_2025_Html_animation_1 - Fullscreen & Hidden Mouse</title>
   <style>
     html, body {
       margin: 0;
@@ -27,8 +27,7 @@ const canvas = document.getElementById('myCanvas');
 const ctx = canvas.getContext('2d');
 const fixedHeight = 850;
 
-// Recalculate the internal resolution so that the width expands based on the window’s aspect ratio.
-// This makes the animation repeat more columns on wider screens.
+// Adjust the internal resolution based on the window's aspect ratio.
 function resizeCanvas() {
   const newInternalWidth = Math.ceil(window.innerWidth / window.innerHeight * fixedHeight);
   canvas.width = newInternalWidth;
@@ -42,7 +41,41 @@ function resizeCanvas() {
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
 
-// Background and colour palette
+// Toggle full-screen mode when pressing the "f" key.
+document.addEventListener("keydown", function(e) {
+  if (e.key.toLowerCase() === "f") {
+    if (!document.fullscreenElement) {
+      canvas.requestFullscreen().catch(err => {
+        console.error(`Error attempting to enable full-screen mode: ${err.message}`);
+      });
+    } else {
+      document.exitFullscreen();
+    }
+  }
+});
+
+// Hide the mouse pointer after inactivity when in full-screen mode.
+let hideTimeout;
+document.addEventListener('mousemove', () => {
+  if (document.fullscreenElement) {
+    canvas.style.cursor = 'default';
+    if (hideTimeout) clearTimeout(hideTimeout);
+    hideTimeout = setTimeout(() => {
+      canvas.style.cursor = 'none';
+    }, 2000);
+  }
+});
+
+// Listen for full-screen changes to reset the cursor.
+document.addEventListener("fullscreenchange", function() {
+  if (document.fullscreenElement) {
+    canvas.style.cursor = 'none';
+  } else {
+    canvas.style.cursor = 'default';
+  }
+});
+
+// Colour palette and background.
 const backgroundColour = [0, 0, 0];
 const colours = [
   [255, 105, 180],
@@ -56,7 +89,7 @@ let time = 0;
 let tick = 0;
 const transitionDuration = 120;
 
-// Retrieve two colours for a smooth transition
+// Retrieve two colours for a smooth transition.
 function getTransitionColours(t, palette, duration) {
   const index = Math.floor(t / duration) % palette.length;
   const nextIndex = (index + 1) % palette.length;
@@ -64,7 +97,7 @@ function getTransitionColours(t, palette, duration) {
   return [palette[index], palette[nextIndex], factor];
 }
 
-// Blend two RGB arrays by a factor
+// Blend two RGB arrays by a factor.
 function blendColour(c1, c2, f) {
   return [
     Math.floor((1 - f) * c1[0] + f * c2[0]),
@@ -73,7 +106,7 @@ function blendColour(c1, c2, f) {
   ];
 }
 
-// Simple metallic effect
+// Simple metallic effect.
 function metallicShine(colour, intensity) {
   return [
     Math.min(255, Math.floor(colour[0] * (1 + 0.3 * intensity))),
@@ -82,29 +115,29 @@ function metallicShine(colour, intensity) {
   ];
 }
 
-// Convert [r, g, b] to a CSS colour string
+// Convert [r, g, b] to a CSS colour string.
 function toRGBString(col) {
   return `rgb(${col[0]}, ${col[1]}, ${col[2]})`;
 }
 
-// Pre-allocate arrays for sine and cosine tables to avoid repeated allocations
+// Pre-allocate arrays for sine and cosine tables.
 let sinTableX = [];
 let cosTableY = [];
 
-// Draw the animated pattern (optimised)
+// Draw the animated pattern.
 function drawPattern() {
   const w = canvas.width;
   const h = canvas.height;
   const [base, next, factor] = getTransitionColours(tick, colours, transitionDuration);
   const dynamicColour = blendColour(base, next, factor);
 
-  // Variable wave characteristics – computed once per frame.
+  // Wave characteristics – computed once per frame.
   const waveFx = 0.000003 + 0.002 * Math.sin(0.001 * time);
   const waveFy = 0.00004 + 0.0002 * Math.cos(0.01 * time);
   const ampX = 22 + 25 * Math.sin(0.002 * time);
   const ampY = 1 + 20 * Math.cos(0.002 * time);
 
-  // Update sinTableX – reuse the array if its length matches.
+  // Update sine table for the x-axis.
   if (sinTableX.length !== w) {
     sinTableX = new Array(w);
   }
@@ -112,7 +145,7 @@ function drawPattern() {
     sinTableX[x] = Math.sin(waveFx * (x + time));
   }
   
-  // Update cosTableY – for steps of 6.
+  // Update cosine table for the y-axis (steps of 6).
   const numY = Math.ceil(h / 6);
   if (cosTableY.length !== numY) {
     cosTableY = new Array(numY);
@@ -122,19 +155,18 @@ function drawPattern() {
     cosTableY[i] = Math.cos(waveFy * (y + 50 * Math.cos(0.0003 * time)));
   }
 
-  // Fill the canvas background
+  // Fill the canvas background.
   ctx.fillStyle = toRGBString(backgroundColour);
   ctx.fillRect(0, 0, w, h);
 
   // Draw glitchy, wavy lines across the canvas.
-  // Inlining the drawing code to reduce function call overhead.
   for (let i = 0; i < cosTableY.length; i++) {
     const y = i * 6;
     for (let x = 0; x < w; x += 6) {
       let sineX = Math.floor(ampX * sinTableX[x]);
       let sineY = Math.floor(ampY * cosTableY[i]);
 
-      // Calculate a random offset based on x, y and time.
+      // Calculate a random offset.
       const angle1 = 0.01 * (x + y + time);
       const angle2 = 0.0075 * (x - y - time);
       const randomOffset = Math.floor(3 * (Math.sin(angle1) * Math.cos(angle2)));
@@ -176,7 +208,7 @@ function drawPattern() {
   }
 }
 
-// Animation loop driven solely by requestAnimationFrame.
+// Animation loop driven by requestAnimationFrame.
 function animate() {
   drawPattern();
   time += 2.5;
