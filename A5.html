@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Psychedelic Animation with Enhanced Visuals</title>
+  <style>
+    /* Centre the canvas on the page */
+    body {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      background-color: #1e1e1e; /* Dark background */
+    }
+    canvas {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <!-- The visible canvas – its internal resolution will update dynamically -->
+  <canvas id="canvas"></canvas>
+  <script>
+    // Global settings and variables
+    let internalWidth;             // Will be recalculated on resize
+    const internalHeight = 650;    // Fixed internal height
+    const gridCell = 100;          // Grid cell size
+    let time = 0;
+    let tick = 0;
+    let offsetX = 0;
+    const horizontalSpeed = 0.51;
+
+    // Define a vibrant colour palette
+    const colours = [
+      [255, 20, 147],  // Deep Pink
+      [0, 255, 127],   // Spring Green
+      [255, 215, 0],   // Gold
+      [18, 43, 226],   // Blue Violet
+      [255, 69, 0]     // Red-Orange
+    ];
+
+    // Get the visible canvas and its context
+    const mainCanvas = document.getElementById('canvas');
+    const ctxMain = mainCanvas.getContext('2d');
+
+    // Create offscreen canvases for drawing and motion blur
+    const lowResCanvas = document.createElement('canvas');
+    const ctxLow = lowResCanvas.getContext('2d');
+
+    const motionBlurCanvas = document.createElement('canvas');
+    const ctxBlur = motionBlurCanvas.getContext('2d');
+
+    // Function to get transition colours from the palette
+    function getTransitionColours(tick, colours, transitionDuration) {
+      const index = Math.floor(tick / transitionDuration) % colours.length;
+      const nextIndex = (index + 1) % colours.length;
+      const blendFactor = (tick % transitionDuration) / transitionDuration;
+      return [colours[index], colours[nextIndex], blendFactor];
+    }
+
+    // Function to blend two colours together
+    function blendColour(colour1, colour2, blendFactor) {
+      return [
+        Math.floor((1 - blendFactor) * colour1[0] + blendFactor * colour2[0]),
+        Math.floor((1 - blendFactor) * colour1[1] + blendFactor * colour2[1]),
+        Math.floor((1 - blendFactor) * colour1[2] + blendFactor * colour2[2])
+      ];
+    }
+
+    // Function to apply a metallic shine effect to a colour
+    function metallicShineEffect(colour, intensity) {
+      return [
+        Math.min(255, Math.floor(colour[0] * (1 + 0.5 * intensity))),
+        Math.min(255, Math.floor(colour[1] * (1 + 0.5 * intensity))),
+        Math.min(255, Math.floor(colour[2] * (1 + 0.5 * intensity)))
+      ];
+    }
+
+    // Function to draw CRT scanlines on a given context
+    function drawCRTScanlines(ctx, lineSpacing, lineColour, lineOpacity) {
+      const alpha = lineOpacity / 255;
+      ctx.fillStyle = 'rgba(' + lineColour[0] + ',' + lineColour[1] + ',' + lineColour[2] + ',' + alpha + ')';
+      for (let y = 0; y < internalHeight; y += lineSpacing) {
+        ctx.fillRect(0, y, internalWidth, 1);
+      }
+    }
+
+    // Function to draw the dynamic psychedelic effect
+    function drawDynamicPsychedelic(ctx, offsetX, tick, time) {
+      // Trail effect: overlay a semi-transparent dark blue rectangle
+      ctx.fillStyle = 'rgba(30,30,30,0.039)';
+      ctx.fillRect(0, 0, internalWidth, internalHeight);
+
+      // Obtain the dynamic colour from the transitioning palette
+      const [currentColour, nextColour, blendFactor] = getTransitionColours(tick, colours, 120);
+      const dynamicColour = blendColour(currentColour, nextColour, blendFactor);
+
+      // Draw circles in a grid with wave and shine effects
+      for (let y = 0; y < internalHeight; y += gridCell) {
+        for (let x = 0; x < internalWidth; x += gridCell) {
+          const sineX = Math.floor(50 * Math.sin(0.0008 * (x + offsetX)));
+          const sineY = Math.floor(50 * Math.sin(0.08 * (y + time * 0.5)));
+          const refractionEffect = (Math.sin(0.003 * (x + y + offsetX)) + 1) / 2;
+          let blendedColour = blendColour(dynamicColour, [30, 30, 30], refractionEffect);
+          const shineIntensity = 5 + 5 * Math.cos(0.04 * (x + y + offsetX));
+          const finalColour = metallicShineEffect(blendedColour, shineIntensity);
+
+          ctx.beginPath();
+          ctx.arc(x + sineX, y + sineY, 30, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgb(' + finalColour[0] + ',' + finalColour[1] + ',' + finalColour[2] + ')';
+          ctx.fill();
+        }
+      }
+    }
+
+    // Function to update canvas sizes and internal resolution
+    function resizeCanvas() {
+      /*
+         We use a fixed internal height of 650.
+         The internal width is computed so that when the canvas is scaled (by height),
+         it roughly fills the screen width. The width is rounded up to a multiple of 100
+         so that additional columns (grid cells) are added as needed.
+      */
+      const candidateWidth = window.innerWidth * internalHeight / window.innerHeight;
+      internalWidth = Math.ceil(candidateWidth / gridCell) * gridCell;
+
+      // Update offscreen canvases
+      lowResCanvas.width = internalWidth;
+      lowResCanvas.height = internalHeight;
+      motionBlurCanvas.width = internalWidth;
+      motionBlurCanvas.height = internalHeight;
+
+      // Fill the motion blur canvas with the dark blue background initially
+      ctxBlur.fillStyle = 'rgb(30,30,30)';
+      ctxBlur.fillRect(0, 0, internalWidth, internalHeight);
+
+      // Update the visible canvas internal resolution
+      mainCanvas.width = internalWidth;
+      mainCanvas.height = internalHeight;
+
+      // Compute scale so that the entire canvas fits in the window
+      const scale = Math.min(window.innerWidth / internalWidth, window.innerHeight / internalHeight);
+      mainCanvas.style.width = (internalWidth * scale) + 'px';
+      mainCanvas.style.height = (internalHeight * scale) + 'px';
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Main animation loop
+    function animate() {
+      // Draw the psychedelic effect on the low resolution canvas
+      drawDynamicPsychedelic(ctxLow, offsetX, tick, time);
+      // Add CRT scanlines
+      drawCRTScanlines(ctxLow, 1, [0, 0, 0], 100);
+
+      // Blit the low resolution canvas onto the motion blur canvas with very low opacity
+      ctxBlur.globalAlpha = 4 / 255;
+      ctxBlur.drawImage(lowResCanvas, 0, 0);
+      ctxBlur.globalAlpha = 1; // Reset opacity
+
+      // Render the accumulated motion blur onto the main canvas
+      ctxMain.clearRect(0, 0, internalWidth, internalHeight);
+      ctxMain.drawImage(motionBlurCanvas, 0, 0);
+
+      // Clear the low resolution canvas for the next frame
+      ctxLow.fillStyle = 'rgb(30,30,30)';
+      ctxLow.fillRect(0, 0, internalWidth, internalHeight);
+
+      // Update time and tick
+      time++;
+      tick++;
+      offsetX = time * horizontalSpeed;
+
+      requestAnimationFrame(animate);
+    }
+
+    // Start the animation loop
+    animate();
+  </script>
+</body>
+</html>
