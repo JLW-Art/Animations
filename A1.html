@@ -2,28 +2,45 @@
 <html>
 <head>
   <meta charset="UTF-8">
-  <title>January_2025_Html_animation_1</title>
+  <title>January_2025_Html_animation_1 - Optimised</title>
   <style>
     html, body {
       margin: 0;
       padding: 0;
       background: #fff;
       overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
     }
     canvas {
       display: block;
-      margin: 0 auto;
       background: #000;
     }
   </style>
 </head>
 <body>
-<canvas id="myCanvas" width="480" height="850"></canvas>
+<canvas id="myCanvas"></canvas>
 <script>
 const canvas = document.getElementById('myCanvas');
 const ctx = canvas.getContext('2d');
-const width = canvas.width;
-const height = canvas.height;
+const fixedHeight = 850;
+
+// Recalculate the internal resolution so that the width expands based on the window’s aspect ratio.
+// This makes the animation repeat more columns on wider screens.
+function resizeCanvas() {
+  const newInternalWidth = Math.ceil(window.innerWidth / window.innerHeight * fixedHeight);
+  canvas.width = newInternalWidth;
+  canvas.height = fixedHeight;
+  
+  // Scale the canvas style so it fits in the window without distortion.
+  const scale = Math.min(window.innerWidth / newInternalWidth, window.innerHeight / fixedHeight);
+  canvas.style.width = (newInternalWidth * scale) + 'px';
+  canvas.style.height = (fixedHeight * scale) + 'px';
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
 
 // Background and colour palette
 const backgroundColour = [0, 0, 0];
@@ -38,7 +55,6 @@ const colours = [
 let time = 0;
 let tick = 0;
 const transitionDuration = 120;
-const fps = 30;
 
 // Retrieve two colours for a smooth transition
 function getTransitionColours(t, palette, duration) {
@@ -71,87 +87,101 @@ function toRGBString(col) {
   return `rgb(${col[0]}, ${col[1]}, ${col[2]})`;
 }
 
-// Draw the animated pattern
+// Pre-allocate arrays for sine and cosine tables to avoid repeated allocations
+let sinTableX = [];
+let cosTableY = [];
+
+// Draw the animated pattern (optimised)
 function drawPattern() {
+  const w = canvas.width;
+  const h = canvas.height;
   const [base, next, factor] = getTransitionColours(tick, colours, transitionDuration);
   const dynamicColour = blendColour(base, next, factor);
 
-  // Variable wave characteristics
+  // Variable wave characteristics – computed once per frame.
   const waveFx = 0.000003 + 0.002 * Math.sin(0.001 * time);
   const waveFy = 0.00004 + 0.0002 * Math.cos(0.01 * time);
   const ampX = 22 + 25 * Math.sin(0.002 * time);
   const ampY = 1 + 20 * Math.cos(0.002 * time);
 
-  // Precompute sine/cosine for efficiency
-  const sinTableX = [];
-  for (let x = 0; x < width; x++) {
+  // Update sinTableX – reuse the array if its length matches.
+  if (sinTableX.length !== w) {
+    sinTableX = new Array(w);
+  }
+  for (let x = 0; x < w; x++) {
     sinTableX[x] = Math.sin(waveFx * (x + time));
   }
-  const cosTableY = [];
-  for (let y = 0; y < height; y += 6) {
-    cosTableY.push(Math.cos(waveFy * (y + 50 * Math.cos(0.0003 * time))));
+  
+  // Update cosTableY – for steps of 6.
+  const numY = Math.ceil(h / 6);
+  if (cosTableY.length !== numY) {
+    cosTableY = new Array(numY);
+  }
+  for (let i = 0; i < numY; i++) {
+    let y = i * 6;
+    cosTableY[i] = Math.cos(waveFy * (y + 50 * Math.cos(0.0003 * time)));
   }
 
   // Fill the canvas background
   ctx.fillStyle = toRGBString(backgroundColour);
-  ctx.fillRect(0, 0, width, height);
+  ctx.fillRect(0, 0, w, h);
 
-  // Draw glitchy, wavy lines
-  for (let yIdx = 0; yIdx < cosTableY.length; yIdx++) {
-    const y = yIdx * 6;
-    for (let x = 0; x < width; x += 6) {
+  // Draw glitchy, wavy lines across the canvas.
+  // Inlining the drawing code to reduce function call overhead.
+  for (let i = 0; i < cosTableY.length; i++) {
+    const y = i * 6;
+    for (let x = 0; x < w; x += 6) {
       let sineX = Math.floor(ampX * sinTableX[x]);
-      let sineY = Math.floor(ampY * cosTableY[yIdx]);
+      let sineY = Math.floor(ampY * cosTableY[i]);
 
-      // Random offset
+      // Calculate a random offset based on x, y and time.
       const angle1 = 0.01 * (x + y + time);
       const angle2 = 0.0075 * (x - y - time);
-      const randomFactor = Math.sin(angle1) * Math.cos(angle2);
-      const randomOffset = Math.floor(3 * randomFactor);
+      const randomOffset = Math.floor(3 * (Math.sin(angle1) * Math.cos(angle2)));
       sineX += randomOffset;
       sineY += randomOffset;
 
-      // Mild refraction effect
+      // Apply a mild refraction effect.
       const refraction = (Math.sin(0.004 * (x + y + time)) + 1) / 200;
       let pixColour = blendColour(dynamicColour, backgroundColour, refraction);
 
-      // Add shine
+      // Add a metallic shine effect.
       const shineIntensity = 3 + 5 * Math.cos(0.01 * (x + y + time));
       pixColour = metallicShine(pixColour, shineIntensity);
 
-      // Off-registration offsets
-      const off = { red: [1, 0], green: [0, 0], blue: [-1, 0] };
-      const redCh = [pixColour[0], 90, 0];
-      const greenCh = [0, pixColour[1], 0];
-      const blueCh = [0, 90, pixColour[2]];
+      // Off-registration offsets for the RGB channels.
+      const offR = 1, offG = 0, offB = -1;
+      
+      // Draw red line.
+      ctx.beginPath();
+      ctx.moveTo(x + offR, y);
+      ctx.lineTo(x + sineX + offR, y + sineY);
+      ctx.strokeStyle = toRGBString([pixColour[0], 90, 0]);
+      ctx.stroke();
 
-      drawLine(x + off.red[0], y + off.red[1],
-               x + sineX + off.red[0], y + sineY + off.red[1], redCh);
+      // Draw green line.
+      ctx.beginPath();
+      ctx.moveTo(x + offG, y);
+      ctx.lineTo(x + sineX + offG, y + sineY);
+      ctx.strokeStyle = toRGBString([0, pixColour[1], 0]);
+      ctx.stroke();
 
-      drawLine(x + off.green[0], y + off.green[1],
-               x + sineX + off.green[0], y + sineY + off.green[1], greenCh);
-
-      drawLine(x + off.blue[0], y + off.blue[1],
-               x + sineX + off.blue[0], y + sineY + off.blue[1], blueCh);
+      // Draw blue line.
+      ctx.beginPath();
+      ctx.moveTo(x + offB, y);
+      ctx.lineTo(x + sineX + offB, y + sineY);
+      ctx.strokeStyle = toRGBString([0, 90, pixColour[2]]);
+      ctx.stroke();
     }
   }
 }
 
-// Draw a line segment in a given colour
-function drawLine(x1, y1, x2, y2, col) {
-  ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.lineTo(x2, y2);
-  ctx.strokeStyle = toRGBString(col);
-  ctx.stroke();
-}
-
-// Animation loop
+// Animation loop driven solely by requestAnimationFrame.
 function animate() {
   drawPattern();
   time += 2.5;
   tick += 1;
-  setTimeout(() => requestAnimationFrame(animate), 1000 / fps);
+  requestAnimationFrame(animate);
 }
 
 animate();
