@@ -1,183 +1,170 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Minimal GitHub Pages</title>
-    <style>
-        body {
-            font-family: Helvetica, Arial, sans-serif;
-            margin: 0;
-            padding: 20px;
-            background-color: #ffffff;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: flex-start;
-            text-align: center;
-            overflow-x: hidden;
-            position: relative;
-            user-select: none;
-            transition: padding-top 0.5s ease-in-out;
-        }
-        #frameContainer {
-            width: 100%;
-            max-width: 800px;
-            height: 0;
-            overflow: auto;
-            transition: height 0.5s ease-in-out, opacity 0.5s ease-in-out;
-            opacity: 0;
-            position: relative;
-        }
-        .frameControls {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            display: flex;
-            gap: 5px;
-        }
-        .frameControls button {
-            background: red;
-            color: white;
-            border: none;
-            padding: 5px 10px;
-            font-size: 16px;
-            cursor: pointer;
-            display: none;
-            border-radius: 5px;
-        }
-        #expandFrame {
-            background: blue;
-        }
-        iframe {
-            width: 100%;
-            height: 800px;
-            border: none;
-            display: block;
-            overflow-y: auto;
-            scrollbar-width: thin;
-            scrollbar-color: #aaa transparent;
-        }
-        iframe::-webkit-scrollbar {
-            width: 6px;
-        }
-        iframe::-webkit-scrollbar-thumb {
-            background-color: #aaa;
-            border-radius: 3px;
-        }
-        #links {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 10px;
-            max-width: 100%;
-            margin-top: 10px;
-        }
-        a {
-            color: #007BFF;
-            text-decoration: none;
-            padding: 10px 15px;
-            border-radius: 5px;
-            transition: background-color 0.3s ease, color 0.3s ease;
-            font-size: 18px;
-            font-weight: bold;
-            display: inline-block;
-            white-space: nowrap;
-        }
-        a:hover, a:focus {
-            background-color: #007BFF;
-            color: #fff;
-        }
-        @media (max-width: 600px) {
-            body {
-                padding: 10px;
-            }
-            a {
-                font-size: 16px;
-                padding: 8px 12px;
-            }
-            iframe {
-                height: 600px;
-            }
-        }
-        .fullscreen {
-            position: fixed !important;
-            top: 0;
-            left: 0;
-            width: 100vw !important;
-            height: 100vh !important;
-            z-index: 1000;
-            background: white;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minimal GitHub Pages</title>
+  <style>
+    body {
+      font-family: Helvetica, Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background-colour: #fff;
+      text-align: center;
+    }
+    #frameContainer {
+      max-width: 800px;
+      margin: 20px auto;
+      overflow: hidden;
+      transition: max-height 0.5s, opacity 0.5s;
+      max-height: 0;
+      opacity: 0;
+      position: relative;
+    }
+    iframe {
+      width: 100%;
+      height: 800px;
+      border: none;
+    }
+    .controls {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+    }
+    .controls button {
+      margin-left: 5px;
+      padding: 5px 10px;
+      cursor: pointer;
+      border: none;
+      border-radius: 3px;
+      background-colour: #555;
+      colour: #fff;
+    }
+    #expandFrame { background-colour: blue; }
+    #closeFrame { background-colour: red; }
+    #links a {
+      display: inline-block;
+      margin: 5px;
+      padding: 10px 15px;
+      text-decoration: none;
+      colour: #007BFF;
+      border: 1px solid #007BFF;
+      border-radius: 5px;
+      transition: background-colour 0.3s, colour 0.3s;
+      position: relative;
+    }
+    #links a:hover {
+      background-colour: #007BFF;
+      colour: #fff;
+    }
+    /* Floating preview container */
+    #preview {
+      display: none;
+      position: absolute;
+      width: 300px;
+      height: 200px;
+      border: 1px solid #ccc;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+      background-colour: #fff;
+      z-index: 1000;
+    }
+    #preview iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+  </style>
 </head>
 <body>
-    <div id="frameContainer">
-        <div class="frameControls">
-            <button id="expandFrame">⛶</button>
-            <button id="closeFrame">X</button>
-        </div>
-        <iframe id="contentFrame"></iframe>
+  <div id="frameContainer">
+    <div class="controls">
+      <button id="expandFrame">⛶</button>
+      <button id="closeFrame">X</button>
     </div>
-    
-    <div id="links"></div>
-    
-    <script>
-        const linksContainer = document.getElementById("links");
-        const contentFrame = document.getElementById("contentFrame");
-        const frameContainer = document.getElementById("frameContainer");
-        const closeFrameButton = document.getElementById("closeFrame");
-        const expandFrameButton = document.getElementById("expandFrame");
-        let currentScript = "";
-        const scripts = ["A1.html", "A2.html", "A3.html", "A4.html", "A5.html"];
+    <iframe id="contentFrame"></iframe>
+  </div>
 
-        scripts.forEach((script, index) => {
-            const link = document.createElement("a");
-            link.href = "#";
-            link.onclick = (event) => {
-                event.preventDefault();
-                if (currentScript === script) {
-                    frameContainer.style.height = "0";
-                    frameContainer.style.opacity = "0";
-                    currentScript = "";
-                    closeFrameButton.style.display = "none";
-                    expandFrameButton.style.display = "none";
-                } else {
-                    frameContainer.style.opacity = "0";
-                    setTimeout(() => {
-                        contentFrame.src = `https://jlw-art.github.io/Animations/${script}`;
-                        contentFrame.onload = () => {
-                            frameContainer.style.height = "800px";
-                            frameContainer.style.opacity = "1";
-                            frameContainer.style.overflow = "auto";
-                            currentScript = script;
-                            contentFrame.contentWindow.scrollTo(0, 0);
-                            closeFrameButton.style.display = "block";
-                            expandFrameButton.style.display = "block";
-                        };
-                    }, 500);
-                }
+  <div id="links"></div>
+
+  <div id="preview">
+    <iframe></iframe>
+  </div>
+
+  <script>
+    const linksContainer = document.getElementById("links");
+    const frameContainer = document.getElementById("frameContainer");
+    const contentFrame = document.getElementById("contentFrame");
+    const closeBtn = document.getElementById("closeFrame");
+    const expandBtn = document.getElementById("expandFrame");
+    const preview = document.getElementById("preview");
+    const previewIframe = preview.querySelector("iframe");
+    let currentScript = "";
+    const scripts = ["A1.html", "A2.html", "A3.html", "A4.html", "A5.html"];
+
+    scripts.forEach((script, index) => {
+      const link = document.createElement("a");
+      link.href = "#";
+      link.textContent = `Load Script ${index + 1}`;
+
+      // On click, load the script into the main frame.
+      link.onclick = e => {
+        e.preventDefault();
+        if (currentScript === script) {
+          frameContainer.style.maxHeight = "0";
+          frameContainer.style.opacity = "0";
+          currentScript = "";
+          closeBtn.style.display = "none";
+          expandBtn.style.display = "none";
+        } else {
+          frameContainer.style.opacity = "0";
+          setTimeout(() => {
+            contentFrame.src = `https://jlw-art.github.io/Animations/${script}`;
+            contentFrame.onload = () => {
+              frameContainer.style.maxHeight = "800px";
+              frameContainer.style.opacity = "1";
+              currentScript = script;
+              closeBtn.style.display = "inline-block";
+              expandBtn.style.display = "inline-block";
             };
-            link.textContent = `Load Script ${index + 1}`;
-            linksContainer.appendChild(link);
-        });
+          }, 500);
+        }
+      };
 
-        closeFrameButton.onclick = () => {
-            frameContainer.style.height = "0";
-            frameContainer.style.opacity = "0";
-            currentScript = "";
-            closeFrameButton.style.display = "none";
-            expandFrameButton.style.display = "none";
-            frameContainer.classList.remove("fullscreen");
-        };
+      // On mouse enter, show a floating preview.
+      link.addEventListener("mouseenter", e => {
+        previewIframe.src = `https://jlw-art.github.io/Animations/${script}`;
+        const rect = e.target.getBoundingClientRect();
+        preview.style.top = (rect.bottom + window.scrollY + 5) + "px";
+        preview.style.left = (rect.left + window.scrollX) + "px";
+        preview.style.display = "block";
+      });
+      // Hide preview on mouse leave.
+      link.addEventListener("mouseleave", () => {
+        preview.style.display = "none";
+      });
 
-        expandFrameButton.onclick = () => {
-            if (frameContainer.classList.contains("fullscreen")) {
-                frameContainer.classList.remove("fullscreen");
-            } else {
-                frameContainer.classList.add("fullscreen");
-            }
-        };
-    </script>
+      linksContainer.appendChild(link);
+    });
+
+    // Close the main frame.
+    closeBtn.onclick = () => {
+      frameContainer.style.maxHeight = "0";
+      frameContainer.style.opacity = "0";
+      currentScript = "";
+      closeBtn.style.display = "none";
+      expandBtn.style.display = "none";
+    };
+
+    // Open the current script in a new window when full screen icon is clicked.
+    expandBtn.onclick = () => {
+      if (contentFrame.src) {
+        window.open(contentFrame.src, "_blank");
+      }
+    };
+
+    // Initially hide the control buttons.
+    closeBtn.style.display = "none";
+    expandBtn.style.display = "none";
+  </script>
 </body>
 </html>
