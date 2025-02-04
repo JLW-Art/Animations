@@ -56,22 +56,34 @@ document.addEventListener("keydown", function(e) {
 
 // Hide the mouse pointer after inactivity when in full-screen mode.
 let hideTimeout;
+function startMouseTimer() {
+  clearTimeout(hideTimeout);
+  hideTimeout = setTimeout(() => {
+    canvas.style.cursor = 'none';
+  }, 2000);
+}
+
+function showCursor() {
+  canvas.style.cursor = 'default';
+  startMouseTimer();
+}
+
 document.addEventListener('mousemove', () => {
   if (document.fullscreenElement) {
-    canvas.style.cursor = 'default';
-    if (hideTimeout) clearTimeout(hideTimeout);
-    hideTimeout = setTimeout(() => {
-      canvas.style.cursor = 'none';
-    }, 2000);
+    showCursor();
   }
 });
 
 // Listen for full-screen changes to reset the cursor.
 document.addEventListener("fullscreenchange", function() {
   if (document.fullscreenElement) {
+    // When entering full-screen mode, immediately hide the cursor and start the timer.
     canvas.style.cursor = 'none';
+    startMouseTimer();
   } else {
+    // When exiting full-screen, show the cursor.
     canvas.style.cursor = 'default';
+    clearTimeout(hideTimeout);
   }
 });
 
