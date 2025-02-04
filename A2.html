@@ -27,6 +27,10 @@
 const canvas = document.getElementById('Canvas');
 const ctx = canvas.getContext('2d');
 
+let centerX = 0;
+let centerY = 0;
+let RADAR_MAX_RADIUS = 0;
+
 // Function to resize the canvas and recalculate the centre
 function resizeCanvas() {
   canvas.width = window.innerWidth;
@@ -38,6 +42,62 @@ function resizeCanvas() {
 
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas(); // Initial setup
+
+// ------------------ Fullscreen Toggle ------------------
+document.addEventListener('keydown', function(e) {
+  if (e.key.toLowerCase() === 'f') {
+    if (!document.fullscreenElement) {
+      // Request full screen mode
+      document.documentElement.requestFullscreen();
+    } else {
+      // Exit full screen mode
+      document.exitFullscreen();
+    }
+  }
+});
+
+// Listen for full screen change and resize canvas accordingly
+document.addEventListener('fullscreenchange', function() {
+  resizeCanvas();
+  // When entering full screen, start the mouse timer; otherwise, reset the cursor.
+  if (document.fullscreenElement) {
+    startMouseTimer();
+  } else {
+    clearMouseTimer();
+    document.body.style.cursor = '';
+  }
+});
+
+// ------------------ Hide Mouse Cursor After Inactivity in Full Screen ------------------
+let mouseTimer;
+
+function hideCursor() {
+  // Only hide the cursor if in full screen mode
+  if (document.fullscreenElement) {
+    document.body.style.cursor = 'none';
+  }
+}
+
+function showCursor() {
+  document.body.style.cursor = '';
+  clearTimeout(mouseTimer);
+  startMouseTimer();
+}
+
+function startMouseTimer() {
+  clearTimeout(mouseTimer);
+  mouseTimer = setTimeout(hideCursor, 2000); // Hide after 2 seconds
+}
+
+function clearMouseTimer() {
+  clearTimeout(mouseTimer);
+}
+
+document.addEventListener('mousemove', function() {
+  if (document.fullscreenElement) {
+    showCursor();
+  }
+});
 
 // ------------------ Colours & Constants ------------------
 const COLORS = [[255, 255, 255], [255, 255, 255], [255, 255, 255]];
